@@ -1,0 +1,135 @@
+name: Build and Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch: # manual trigger for testing
+
+jobs:
+  build:
+    name: Build .app bundle
+    runs-on: macos-14  # Apple Silicon runner, has Swift 5.8+
+    timeout-minutes: 20
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Show Swift version
+        run: swift --version
+
+      - name: Build release binary
+        run: |
+          cd GGDDExtractor
+          swift build -c release
+          ls -la .build/release/GGDDExtractor
+
+      - name: Assemble .app bundle
+        run: |
+          # Hand-roll .app bundle (no Xcode needed)
+          APP="GGDDExtractor.app"
+          rm -rf "$APP"
+          mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
+          cp GGDDExtractor/.build/release/GGDDExtractor "$APP/Contents/MacOS/GGDDExtractor"
+          cp Info.plist "$APP/Contents/Info.plist"
+          chmod +x "$APP/Contents/MacOS/GGDDExtractor"
+          # Make sure binary is ad-hoc signed so macOS lets users open it
+          codesign --force --deep --sign - "$APP"
+          echo "---bundle---"
+          find "$APP" -type f
+
+      - name: Package as ZIP
+        run: |
+          # The user usually wants a .zip they can drag into /Applications
+          # Use ditto to preserve macOS metadata
+          mkdir -p dist
+          ditto -c -k --sequesterRsrc --keepParent GGDDExtractor.app dist/GGDDExtractor-${GITHUB_REF_NAME#v}-macos.zip
+          ls -la dist/
+
+      - name: Compute SHA-256
+        id: sha
+        run: |
+          shasum -a 256 dist/*.zip
+          echo "sha256=$(shasum -a 256 dist/*.zip | awk '{print $1}')" >> $GITHUB_OUTPUT
+
+      - name: Upload .app as workflow artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: GGDDExtractor-app
+          path: GGDDExtractor.app
+          if-no-files-found: error
+
+      - name: Upload .zip as workflow artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: GGDDExtractor-zip
+          path: dist/*.zip
+          if-no-files-found: error
+
+  release:
+    name: Create GitHub Release
+    needs: build
+    runs-on: macos-14
+    if: startsWith(github.ref, 'refs/tags/v')
+    permissions:
+      contents: write
+
+    steps:
+      - name: Download .zip artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: GGDDExtractor-zip
+          path: dist/
+
+      - name: Show artifacts
+        run: ls -la dist/
+
+      - name: Extract changelog
+        id: changelog
+        run: |
+          # Pull release notes from CHANGELOG.md if present, otherwise generate from commits
+          if [ -f CHANGELOG.md ]; then
+            NOTES=$(awk "/^## \\[${{ github.ref_name }}\\]/,/^## \\[/" CHANGELOG.md | sed '$d' | sed '1d')
+            if [ -z "$NOTES" ]; then
+              NOTES=$(awk "/^## /,0" CHANGELOG.md | head -50)
+            fi
+          else
+            NOTES="## What's in this release
+
+Auto-generated first release.
+
+### Highlights
+- SwiftUI macOS app with NSVisualEffectView glassmorphism
+- XOR+base64 decrypt for GGDD's local subscription cache
+- Built-in BSD socket HTTP server (127.0.0.1:8765)
+- Three-button UI: extract / start / stop
+- Status bar menu entry
+- Auto-cleanup on app quit
+
+### Usage
+1. Open \`GGDDExtractor.app\` (you may need to allow in System Settings → Privacy)
+2. Click **① 提取并解密订阅** — reads GGDD's encrypted cache and writes \`~/ggdd-serve/ggdd-subscription.yaml\`
+3. Click **② 启动 HTTP 服务** — starts local server on 127.0.0.1:8765
+4. In Clash Verge: Subscription → New → URL: \`http://127.0.0.1:8765/ggdd-subscription.yaml\`
+
+### Security note
+The XOR key GGDD uses is shipped as a hardcoded command-line argument to mihomo, so the same for every client. Treat your subscription as public to anyone who can run \`ps aux\`.
+"
+          fi
+          {
+            echo "notes<<EOF"
+            echo "$NOTES"
+            echo "EOF"
+          } >> $GITHUB_OUTPUT
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          name: ${{ github.ref_name }}
+          draft: false
+          prerelease: false
+          generate_release_notes: true
+          body: ${{ steps.changelog.outputs.notes }}
+          files: |
+            dist/*.zip
