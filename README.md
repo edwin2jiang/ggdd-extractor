@@ -65,13 +65,37 @@ open /Applications/GGDDExtractor.app
 ## 项目结构
 
 ```
-GGDDExtractor/
-├── Package.swift
-├── Sources/GGDDExtractor/
-│   ├── App.swift               # 主窗口 + 按钮 + 日志 + 状态栏
-│   ├── GGDDDecrypt.swift       # XOR+base64 解密 GGDD 加密缓存
-│   └── LocalHTTPServer.swift   # 用 BSD socket 实现的轻量 HTTP server
+ggdd-extractor/
+├── GGDDExtractor/
+│   ├── Package.swift
+│   └── Sources/GGDDExtractor/
+│       ├── App.swift               # 主窗口 + 按钮 + 日志 + 状态栏
+│       ├── GGDDDecrypt.swift       # XOR+base64 解密 GGDD 加密缓存
+│       └── LocalHTTPServer.swift   # 用 BSD socket 实现的轻量 HTTP server
+├── scripts/
+│   ├── gen-icon.py             # 生成 1024×1024 主图（PIL 手绘）
+│   └── build-icon.sh           # sips + iconutil → AppIcon.icns
+├── AppIcon.png                 # 图标源（1024×1024）
+├── AppIcon.icns                # 多尺寸 icns（10 个尺寸，16–1024）
+├── Info.plist
+├── .github/workflows/release.yml
+├── CHANGELOG.md
 └── README.md
+```
+
+## 自定义图标
+
+图标是手绘的（紫蓝渐变 + 白色卡片 + 倾斜的解密钥匙 + 三颗装饰星）：
+
+```bash
+# 1) 改 scripts/gen-icon.py 里的设计参数
+python3 scripts/gen-icon.py           # → AppIcon.png
+
+# 2) 生成 .icns
+./scripts/build-icon.sh               # → AppIcon.icns
+
+# 3) 重新打包 .app
+#    复制 AppIcon.icns 到 GGDDExtractor.app/Contents/Resources/
 ```
 
 ## 怎么知道 XOR key 是啥

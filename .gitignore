@@ -1,8 +1,19 @@
+# 不要把生成产物提交进 git
+.DS_Store
+*.swp
+*.swo
+.AppleDouble
+.LSOverride
+
+# Swift / Xcode
 .build/
 .swiftpm/
 *.xcodeproj/
 DerivedData/
-.DS_Store
-*.log
-/tmp/
-*.app/
+
+# 本地构建产物（CI 会自己重新构建）
+GGDDExtractor.app/
+dist/
+
+# 但图标源和 icns 都要进 repo（CI 依赖 AppIcon.png）
+# AppIcon.png 和 AppIcon.icns 保留追踪

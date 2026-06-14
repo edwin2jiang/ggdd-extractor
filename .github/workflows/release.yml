@@ -25,6 +25,12 @@ jobs:
           swift build -c release
           ls -la .build/release/GGDDExtractor
 
+      - name: Build AppIcon.icns from source PNG
+        run: |
+          chmod +x scripts/build-icon.sh
+          ./scripts/build-icon.sh
+          ls -la AppIcon.icns
+
       - name: Assemble .app bundle
         run: |
           # Hand-roll .app bundle (no Xcode needed)
@@ -33,6 +39,12 @@ jobs:
           mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
           cp GGDDExtractor/.build/release/GGDDExtractor "$APP/Contents/MacOS/GGDDExtractor"
           cp Info.plist "$APP/Contents/Info.plist"
+          if [ -f AppIcon.icns ]; then
+            cp AppIcon.icns "$APP/Contents/Resources/AppIcon.icns"
+            echo "✅ AppIcon.icns embedded"
+          else
+            echo "⚠️  AppIcon.icns missing, app will use generic icon"
+          fi
           chmod +x "$APP/Contents/MacOS/GGDDExtractor"
           # Make sure binary is ad-hoc signed so macOS lets users open it
           codesign --force --deep --sign - "$APP"

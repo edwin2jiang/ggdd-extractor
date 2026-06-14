@@ -5,6 +5,20 @@ All notable changes to GGDD Extractor will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [v1.1.0] - 2026-06-14
+
+### Added
+- **Custom app icon** (1024×1024 master PNG → multi-size `AppIcon.icns`):
+  - Purple-to-blue diagonal gradient background
+  - White rounded "card" representing the encrypted config
+  - Tilted key glyph in deep purple (`#4C34C4`) representing decryption
+  - Three accent sparkles for depth
+  - Apple-style inner border + drop shadow
+- `scripts/gen-icon.py` — generates the master 1024×1024 PNG with PIL
+- `scripts/build-icon.sh` — produces 10-size `AppIcon.icns` via `sips` + `iconutil`
+- `Info.plist`: added `CFBundleIconFile` / `CFBundleIconName` keys
+- CI workflow now runs `build-icon.sh` and embeds the icns into `Contents/Resources/`
+
 ## [v1.0.0] - 2026-06-14
 
 ### Added
