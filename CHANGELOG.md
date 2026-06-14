@@ -19,6 +19,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `Info.plist`: added `CFBundleIconFile` / `CFBundleIconName` keys
 - CI workflow now runs `build-icon.sh` and embeds the icns into `Contents/Resources/`
 
+## [v1.2.0] - 2026-06-14
+
+### Added
+- **DMG installer** (`.dmg`) as a release artifact alongside the `.zip`
+  - Drag-and-drop install: open `.dmg` → drag `GGDDExtractor.app` into the `Applications` shortcut
+  - Built with stock `hdiutil` (no `brew install create-dmg` required on the CI runner)
+  - `scripts/build-dmg.sh` stages the `.app` + an `Applications` symlink and produces a compressed UDZO image
+  - CI smoke test: mount → list → unmount to make sure the dmg is valid
+
 ## [v1.0.0] - 2026-06-14
 
 ### Added

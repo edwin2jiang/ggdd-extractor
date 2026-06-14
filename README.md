@@ -37,10 +37,13 @@ swift build -c release
 
 ### 用打包好的 app
 
-```bash
-cp -R GGDDExtractor.app /Applications/
-open /Applications/GGDDExtractor.app
-```
+**方式 A：DMG 安装（推荐）** —— 从 [Releases](https://github.com/edwin2jiang/ggdd-extractor/releases) 下载 `.dmg`：
+
+1. 双击 `.dmg` 打开
+2. 把 `GGDDExtractor.app` 拖进窗口里的 `Applications` 快捷方式
+3. 在 Finder 弹出设备
+
+**方式 B：直接用 zip** —— 下载 `.zip`，解压后把 `.app` 拖进 `/Applications/`。
 
 首次启动会弹"未识别开发者"，到 *系统设置 → 隐私与安全性* 允许一下即可。
 
@@ -74,7 +77,8 @@ ggdd-extractor/
 │       └── LocalHTTPServer.swift   # 用 BSD socket 实现的轻量 HTTP server
 ├── scripts/
 │   ├── gen-icon.py             # 生成 1024×1024 主图（PIL 手绘）
-│   └── build-icon.sh           # sips + iconutil → AppIcon.icns
+│   ├── build-icon.sh           # sips + iconutil → AppIcon.icns
+│   └── build-dmg.sh            # hdiutil → AppIcon.dmg（含 .app + Applications symlink）
 ├── AppIcon.png                 # 图标源（1024×1024）
 ├── AppIcon.icns                # 多尺寸 icns（10 个尺寸，16–1024）
 ├── Info.plist

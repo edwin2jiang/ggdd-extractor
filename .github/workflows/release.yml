@@ -57,6 +57,17 @@ jobs:
           # Use ditto to preserve macOS metadata
           mkdir -p dist
           ditto -c -k --sequesterRsrc --keepParent GGDDExtractor.app dist/GGDDExtractor-${GITHUB_REF_NAME#v}-macos.zip
+
+      - name: Build DMG installer
+        run: |
+          chmod +x scripts/build-dmg.sh
+          ./scripts/build-dmg.sh GGDDExtractor.app dist/GGDDExtractor-${GITHUB_REF_NAME#v}-macos.dmg
+          # Smoke test: mount, list, unmount
+          echo "--- verifying dmg contents ---"
+          hdiutil attach -nobrowse dist/*.dmg
+          ls -la "/Volumes/GGDD Extractor" || { echo "dmg mount failed"; exit 1; }
+          hdiutil detach "/Volumes/GGDD Extractor" >/dev/null
+          echo "--- dmg verified ---"
           ls -la dist/
 
       - name: Compute SHA-256
@@ -79,6 +90,13 @@ jobs:
           path: dist/*.zip
           if-no-files-found: error
 
+      - name: Upload .dmg as workflow artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: GGDDExtractor-dmg
+          path: dist/*.dmg
+          if-no-files-found: error
+
   release:
     name: Create GitHub Release
     needs: build
@@ -92,6 +110,12 @@ jobs:
         uses: actions/download-artifact@v4
         with:
           name: GGDDExtractor-zip
+          path: dist/
+
+      - name: Download .dmg artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: GGDDExtractor-dmg
           path: dist/
 
       - name: Show artifacts
@@ -133,3 +157,4 @@ jobs:
           body_path: notes.md
           files: |
             dist/*.zip
+            dist/*.dmg
