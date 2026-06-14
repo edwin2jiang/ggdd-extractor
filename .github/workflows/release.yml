@@ -88,40 +88,28 @@ jobs:
       - name: Extract changelog
         id: changelog
         run: |
-          # Pull release notes from CHANGELOG.md if present, otherwise generate from commits
+          # Pull release notes from CHANGELOG.md if present, otherwise use .github/RELEASE_TEMPLATE.md
+          rm -f notes.md
           if [ -f CHANGELOG.md ]; then
-            NOTES=$(awk "/^## \\[${{ github.ref_name }}\\]/,/^## \\[/" CHANGELOG.md | sed '$d' | sed '1d')
-            if [ -z "$NOTES" ]; then
-              NOTES=$(awk "/^## /,0" CHANGELOG.md | head -50)
-            fi
-          else
-            NOTES="## What's in this release
-
-Auto-generated first release.
-
-### Highlights
-- SwiftUI macOS app with NSVisualEffectView glassmorphism
-- XOR+base64 decrypt for GGDD's local subscription cache
-- Built-in BSD socket HTTP server (127.0.0.1:8765)
-- Three-button UI: extract / start / stop
-- Status bar menu entry
-- Auto-cleanup on app quit
-
-### Usage
-1. Open \`GGDDExtractor.app\` (you may need to allow in System Settings → Privacy)
-2. Click **① 提取并解密订阅** — reads GGDD's encrypted cache and writes \`~/ggdd-serve/ggdd-subscription.yaml\`
-3. Click **② 启动 HTTP 服务** — starts local server on 127.0.0.1:8765
-4. In Clash Verge: Subscription → New → URL: \`http://127.0.0.1:8765/ggdd-subscription.yaml\`
-
-### Security note
-The XOR key GGDD uses is shipped as a hardcoded command-line argument to mihomo, so the same for every client. Treat your subscription as public to anyone who can run \`ps aux\`.
-"
+            awk -v ref="${{ github.ref_name }}" '
+              BEGIN { found = 0 }
+              $0 ~ "^## \\[" ref "\\]" { found = 1; next }
+              found && /^## \[/ { exit }
+              found { print }
+            ' CHANGELOG.md > notes.md
           fi
-          {
-            echo "notes<<EOF"
-            echo "$NOTES"
-            echo "EOF"
-          } >> $GITHUB_OUTPUT
+          if [ ! -s notes.md ] && [ -f .github/RELEASE_TEMPLATE.md ]; then
+            cp .github/RELEASE_TEMPLATE.md notes.md
+          fi
+          if [ ! -s notes.md ]; then
+            cat > notes.md << 'TEMPLATE_END'
+          ## Initial release
+
+          Auto-generated first release of GGDD Extractor.
+          TEMPLATE_END
+          fi
+          echo "---notes.md---"
+          cat notes.md
 
       - name: Create GitHub Release
         uses: softprops/action-gh-release@v2
@@ -130,6 +118,6 @@ The XOR key GGDD uses is shipped as a hardcoded command-line argument to mihomo,
           draft: false
           prerelease: false
           generate_release_notes: true
-          body: ${{ steps.changelog.outputs.notes }}
+          body_path: notes.md
           files: |
             dist/*.zip
